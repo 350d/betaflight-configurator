@@ -653,7 +653,7 @@ import { useFeaturePort } from "@/composables/ports/useFeaturePort";
 import { usePortConflicts } from "@/composables/ports/usePortConflicts";
 import { useBuildOptions } from "@/composables/useBuildOptions";
 import { runTabLoad } from "@/composables/useTabLoad";
-import { API_VERSION_1_47, API_VERSION_1_49 } from "@/js/data_storage";
+import { API_VERSION_1_47, API_VERSION_1_49, API_VERSION_1_50 } from "@/js/data_storage";
 import { MOTOR_GENERIC, findMotor, motorBrands, motorLabel, motorsOfBrand, type MotorSpec } from "@/js/motor_database";
 
 const fcStore = useFlightControllerStore();
@@ -1812,7 +1812,7 @@ const isMotorKvSupported = computed(() => semver.gte(fcStore.config.apiVersion, 
 
 // Stator size as printed on the motor ("2207", "2203.5", "1404"): firmware stores diameter [mm] and height [0.1 mm]
 const isMotorStatorSupported = computed(
-    () => isMotorKvSupported.value && fcStore.motorConfig.motor_stator_diameter > 0,
+    () => semver.gte(fcStore.config.apiVersion, API_VERSION_1_50) && fcStore.motorConfig.motor_stator_diameter > 0,
 );
 const motorStatorSizes = [
     "0802",

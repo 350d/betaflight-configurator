@@ -629,7 +629,7 @@ describe("MSP_MOTOR_CONFIG motor thermal fields", () => {
     beforeEach(() => {
         setActivePinia(createPinia());
         fcStore = useFlightControllerStore();
-        fcStore.config.apiVersion = "1.49.0";
+        fcStore.config.apiVersion = "1.50.0";
     });
 
     // minthrottle, maxthrottle, mincommand, motor count, poles, bidir, ESC sensor, KV
@@ -656,6 +656,15 @@ describe("MSP_MOTOR_CONFIG motor thermal fields", () => {
         fcStore.motorConfig.motor_stator_diameter = 22;
         decode([...header]);
 
+        expect(fcStore.motorConfig.motor_stator_diameter).toEqual(0);
+    });
+
+    it("ignores the geometry before API 1.50", () => {
+        fcStore.config.apiVersion = "1.49.0";
+        fcStore.motorConfig.motor_stator_diameter = 22;
+        decode([...header, 22, 35, 0]);
+
+        expect(fcStore.motorConfig.motor_kv).toEqual(2800);
         expect(fcStore.motorConfig.motor_stator_diameter).toEqual(0);
     });
 

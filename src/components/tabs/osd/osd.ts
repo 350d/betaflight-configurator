@@ -1765,7 +1765,7 @@ OSD.loadDisplayFields = function () {
                 // per-motor estimated winding temperatures, unit symbol once at the end (unit_mode 0 = imperial)
                 const imperial = osdData.unit_mode === 0;
                 const t = (c: number) => String(imperial ? Math.floor((c * 9) / 5 + 32) : c).padStart(3);
-                return `M${FONT.symbol(SYM.TEMPERATURE)}${t(48)}${t(51)}${t(47)}${t(52)}${FONT.symbol(imperial ? SYM.TEMP_F : SYM.TEMP_C)}`;
+                return `M${FONT.symbol(SYM.TEMPERATURE)}${[48, 51, 47, 52].map(t).join(" ")}${FONT.symbol(imperial ? SYM.TEMP_F : SYM.TEMP_C)}`;
             },
         },
     };
@@ -2041,7 +2041,7 @@ function chooseDisplayFields(fcStore: FcStore) {
 
         OSD.constants.DISPLAY_FIELDS = OSD.constants.DISPLAY_FIELDS.concat(buildGatedDisplayFields(fcStore, F));
 
-        // Motor thermal estimator: appended after the gated fields (AIRSPEED), as in the firmware enum. Shown only
+        // Motor thermal estimator: the last entry of the firmware enum, after all the gated fields. Shown only
         // when the firmware reports stator geometry in MSP_MOTOR_CONFIG (built with the estimator).
         if (hasMotorThermalEstimator(fcStore)) {
             OSD.constants.DISPLAY_FIELDS = OSD.constants.DISPLAY_FIELDS.concat([F.MOTOR_TEMP_EST]);
@@ -2049,15 +2049,15 @@ function chooseDisplayFields(fcStore: FcStore) {
     }
 }
 
-/** API 1.48+ display fields whose firmware enum entries exist only with their build options. */
 // The motor thermal estimator (OSD element, warning and statistic) exists only in firmware built with
-// USE_MOTOR_THERMAL; such firmware reports the stator geometry after motor_kv in MSP_MOTOR_CONFIG.
+// ENABLE_MOTOR_THERMAL; such firmware reports the stator geometry after motor_kv in MSP_MOTOR_CONFIG.
 function hasMotorThermalEstimator(fcStore: FcStore): boolean {
     return (
-        semver.gte(fcStore.config.apiVersion, API_VERSION_1_49) && (fcStore.motorConfig?.motor_stator_diameter ?? 0) > 0
+        semver.gte(fcStore.config.apiVersion, API_VERSION_1_50) && (fcStore.motorConfig?.motor_stator_diameter ?? 0) > 0
     );
 }
 
+/** API 1.48+ display fields whose firmware enum entries exist only with their build options. */
 function buildGatedDisplayFields(fcStore: FcStore, F: typeof OSD.ALL_DISPLAY_FIELDS): OsdDisplayField[] {
     let fields: OsdDisplayField[] = [];
     // Waypoint/nav-map/pos-hold-ready enum entries only exist in firmware

@@ -35,6 +35,7 @@ import {
     API_VERSION_1_47,
     API_VERSION_1_48,
     API_VERSION_1_49,
+    API_VERSION_1_50,
 } from "../data_storage";
 import EscProtocols from "../utils/EscProtocols";
 import huffmanDecodeBuf from "../huffman";
@@ -1234,16 +1235,17 @@ const DECODERS: Partial<Record<number, Decoder>> = {
         // Introduced in 1.49
         if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
             fcStore.motorConfig.motor_kv = data.readU16();
-            // Motor thermal estimator geometry (firmware with USE_MOTOR_THERMAL): stator D [mm], stator H [0.1 mm], prop [0.1 in].
-            // Cleared first so a firmware without the estimator never inherits values from a previous connection.
-            fcStore.motorConfig.motor_stator_diameter = 0;
-            fcStore.motorConfig.motor_stator_height = 0;
-            fcStore.motorConfig.motor_prop_diameter = 0;
-            if (data.offset + 3 <= data.byteLength) {
-                fcStore.motorConfig.motor_stator_diameter = data.readU8();
-                fcStore.motorConfig.motor_stator_height = data.readU8();
-                fcStore.motorConfig.motor_prop_diameter = data.readU8();
-            }
+        }
+
+        // Introduced in 1.50: motor thermal estimator geometry, stator D [mm], stator H [0.1 mm], prop [0.1 in].
+        // Cleared first so a firmware without the estimator never inherits values from a previous connection.
+        fcStore.motorConfig.motor_stator_diameter = 0;
+        fcStore.motorConfig.motor_stator_height = 0;
+        fcStore.motorConfig.motor_prop_diameter = 0;
+        if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_50) && data.offset + 3 <= data.byteLength) {
+            fcStore.motorConfig.motor_stator_diameter = data.readU8();
+            fcStore.motorConfig.motor_stator_height = data.readU8();
+            fcStore.motorConfig.motor_prop_diameter = data.readU8();
         }
     },
 
@@ -2731,12 +2733,14 @@ const ENCODERS: Partial<Record<number, Encoder>> = {
         // Introduced in 1.49
         if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_49)) {
             buffer.push16(fcStore.motorConfig.motor_kv);
-            if (fcStore.motorConfig.motor_stator_diameter) {
-                buffer
-                    .push8(fcStore.motorConfig.motor_stator_diameter)
-                    .push8(fcStore.motorConfig.motor_stator_height)
-                    .push8(fcStore.motorConfig.motor_prop_diameter);
-            }
+        }
+
+        // Introduced in 1.50, only for a firmware that reported them
+        if (semver.gte(fcStore.config.apiVersion, API_VERSION_1_50) && fcStore.motorConfig.motor_stator_diameter > 0) {
+            buffer
+                .push8(fcStore.motorConfig.motor_stator_diameter)
+                .push8(fcStore.motorConfig.motor_stator_height)
+                .push8(fcStore.motorConfig.motor_prop_diameter);
         }
     },
 
