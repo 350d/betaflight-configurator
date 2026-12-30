@@ -27,7 +27,7 @@ import semver from "semver";
 import vtxDeviceStatusFactory from "../utils/VtxDeviceStatus/VtxDeviceStatusFactory";
 import MSP from "../msp";
 import MSPCodes, { MSP2TextType } from "./MSPCodes";
-import { MspCrcError } from "./mspErrors";
+import { MspCrcError, MspError } from "./mspErrors";
 import { MspBuffer, MspDataView } from "./mspBytes";
 import {
     API_VERSION_1_45,
@@ -42,12 +42,11 @@ import { defaultHuffmanTree, defaultHuffmanLenIndex } from "../default_huffman_t
 import { updateTabList } from "../utils/updateTabList";
 import { showErrorDialog } from "../utils/showErrorDialog";
 import { OSD } from "../../components/tabs/osd/osd";
-import { reinitializeConnection } from "../serial_backend";
 import type { MspCallback, MspFrame, MspResponse } from "../msp";
 import type { CurrentMeterConfig, LedStripEntry } from "../../stores/fc.types";
 import type Features from "../Features";
 import type Beepers from "../Beepers";
-import { TABS, tabSwitchCleanup } from "../tab_adapters";
+import { TABS } from "../tab_adapters";
 
 // serial_backend's initFeaturesOnConnect (or VirtualFC) replaces the reset value null with these
 // instances before any feature or beeper MSP is exchanged.
@@ -205,13 +204,15 @@ function deliverResponse(callback: MspCallback, errorAware: boolean, frame: MspF
         unsupported: frame.unsupported,
     };
     // Legacy callbacks receive the original DataView with the crcError flag so they can choose
-    // how to handle CRC errors; errorAware callbacks reject on crcError and otherwise receive the
-    // response as the first argument.
+    // how to handle CRC errors; errorAware callbacks reject on crcError or a truncated reply, and
+    // otherwise receive the response as the first argument.
     try {
         if (!errorAware) {
             callback(response);
         } else if (crcError) {
             callback(null, new MspCrcError(`CRC error for MSP code ${code}`, code));
+        } else if (frame.truncated) {
+            callback(null, new MspError(`Truncated reply for MSP code ${code}`, code));
         } else {
             callback(response, undefined);
         }
@@ -340,6 +341,11 @@ class MspHelper {
         const fcStore = useFlightControllerStore();
         fcStore.tuningSliders.slider_dterm_filter = data.readU8();
         fcStore.tuningSliders.slider_dterm_filter_multiplier = data.readU8();
+        MspHelper.readDtermFilterCutoffs(data);
+    }
+
+    static readDtermFilterCutoffs(data: MspDataView) {
+        const fcStore = useFlightControllerStore();
         fcStore.filterConfig.dterm_lowpass_hz = data.readU16();
         fcStore.filterConfig.dterm_lowpass2_hz = data.readU16();
         fcStore.filterConfig.dterm_lowpass_dyn_min_hz = data.readU16();
@@ -365,6 +371,11 @@ class MspHelper {
         const fcStore = useFlightControllerStore();
         fcStore.tuningSliders.slider_gyro_filter = data.readU8();
         fcStore.tuningSliders.slider_gyro_filter_multiplier = data.readU8();
+        MspHelper.readGyroFilterCutoffs(data);
+    }
+
+    static readGyroFilterCutoffs(data: MspDataView) {
+        const fcStore = useFlightControllerStore();
         fcStore.filterConfig.gyro_lowpass_hz = data.readU16();
         fcStore.filterConfig.gyro_lowpass2_hz = data.readU16();
         fcStore.filterConfig.gyro_lowpass_dyn_min_hz = data.readU16();
@@ -396,6 +407,8 @@ class MspHelper {
     // Returns false when the frame's requests must stay pending (see KEEP_PENDING).
     private decodeFrame(dataHandler: MspFrame): boolean {
         const code = dataHandler.code;
+        // The transport uses one frame object for all replies.
+        dataHandler.truncated = false;
 
         if (dataHandler.crcError) {
             console.warn(`code: ${code} (${getMSPCodeName(code)}) - crc failed`);
@@ -412,6 +425,12 @@ class MspHelper {
             if (code === MSPCodes.MSP_REBOOT) {
                 (TABS.onboard_logging as { mscRebootFailedCallback: () => void }).mscRebootFailedCallback();
             }
+            return true;
+        }
+
+        if (dataHandler.dataView.byteLength < (MIN_REPLY_LENGTH[code] ?? 0)) {
+            console.warn(`code: ${code} (${getMSPCodeName(code)}) - truncated reply`);
+            dataHandler.truncated = true;
             return true;
         }
 
@@ -682,12 +701,31 @@ class MspHelper {
     }
 
     sendLedStripConfigValues(onCompleteCallback?: () => void) {
-        const fcStore = useFlightControllerStore();
-        const buffer = new MspBuffer();
-        buffer.push8(fcStore.ledConfigValues.brightness ?? 0);
-        buffer.push16(fcStore.ledConfigValues.rainbow_delta ?? 0);
-        buffer.push16(fcStore.ledConfigValues.rainbow_freq ?? 0);
+        const buffer = this.ledStripConfigValuesBuffer();
+        if (!buffer) return;
         MSP.send_message(MSPCodes.MSP2_SET_LED_STRIP_CONFIG_VALUES, buffer, false, onCompleteCallback);
+    }
+
+    async saveLedStripConfigValues() {
+        const buffer = this.ledStripConfigValuesBuffer();
+        if (!buffer) return;
+        await MSP.promise(MSPCodes.MSP2_SET_LED_STRIP_CONFIG_VALUES, buffer);
+    }
+
+    private ledStripConfigValuesBuffer() {
+        const { ledConfigValues, ledConfigValuesLoaded } = useFlightControllerStore();
+        const { brightness, rainbow_delta, rainbow_freq } = ledConfigValues;
+        // Never substitute defaults for values not read from this connection.
+        if (
+            !ledConfigValuesLoaded ||
+            brightness === undefined ||
+            rainbow_delta === undefined ||
+            rainbow_freq === undefined
+        )
+            return null;
+        const buffer = new MspBuffer();
+        buffer.push8(brightness).push16(rainbow_delta).push16(rainbow_freq);
+        return buffer;
     }
 
     serialPortFunctionMaskToFunctions(functionMask: number): SerialPortFunction[] {
@@ -758,20 +796,15 @@ class MspHelper {
         this.applyArmingState({ armingDisabled: false, runawayTakeoffPreventionDisabled: true }, onCompleteCallback);
     }
 
-    // Sends MSP_SET_ARMING_DISABLED only when the FC is not already in `target`.
+    // Always sends MSP_SET_ARMING_DISABLED: after a lost reply, the store can differ from the FC.
     private applyArmingState(target: ArmingState, onCompleteCallback?: () => void) {
         const fcStore = useFlightControllerStore();
-        if (
-            fcStore.config.armingDisabled === target.armingDisabled &&
-            fcStore.config.runawayTakeoffPreventionDisabled === target.runawayTakeoffPreventionDisabled
-        ) {
-            onCompleteCallback?.();
-            return;
-        }
-
+        // crunch reads the request from the store.
         fcStore.config.armingDisabled = target.armingDisabled;
         fcStore.config.runawayTakeoffPreventionDisabled = target.runawayTakeoffPreventionDisabled;
 
+        // Only the newest state must resend. The older entries stay queued for the reply.
+        MSP.stopRetries(MSPCodes.MSP_SET_ARMING_DISABLED);
         MSP.send_message(MSPCodes.MSP_SET_ARMING_DISABLED, this.crunch(MSPCodes.MSP_SET_ARMING_DISABLED), false, () => {
             if (target.armingDisabled) {
                 gui_log(i18n.getMessage("armingDisabled"));
@@ -799,29 +832,6 @@ class MspHelper {
         const mspCode = MSPCodes.MSP2_COMMON_SET_SERIAL_CONFIG;
         MSP.send_message(mspCode, mspHelper.crunch(mspCode), false, callback);
     }
-
-    writeConfiguration(reboot: boolean, callback?: () => void) {
-        const fcStore = useFlightControllerStore();
-        // We need some protection when testing motors on motors tab
-        if (!fcStore.config.armingDisabled) {
-            this.disableArming();
-        }
-
-        setTimeout(function () {
-            MSP.send_message(MSPCodes.MSP_EEPROM_WRITE, false, false, function () {
-                gui_log(i18n.getMessage("configurationEepromSaved"));
-                console.log("Configuration saved to EEPROM");
-                if (reboot) {
-                    tabSwitchCleanup(function () {
-                        return reinitializeConnection();
-                    });
-                }
-                if (callback) {
-                    callback();
-                }
-            });
-        }, 100); // 100ms delay before sending MSP_EEPROM_WRITE to ensure that all settings have been received
-    }
 }
 
 // A decoder returns this when the frame only partly answers its requests, so they stay pending.
@@ -835,6 +845,15 @@ type Encoder = (this: MspHelper, buffer: MspBuffer, modifierCode: number | undef
 // For codes whose reply or request carries nothing to decode or encode.
 const NOTHING_TO_DO = () => {
     // intentionally empty: the code is known, there is just no payload to handle
+};
+
+// The bytes that each firmware sends. A read past the end gives null, which is correct for a field
+// that older firmware does not send. In the flight mode it reads as disarmed, so a shorter reply is
+// an error and is not decoded.
+const STATUS_BASE_LENGTH = 11; // cycle time, I2C errors, sensors, mode, profile
+const MIN_REPLY_LENGTH: Partial<Record<number, number>> = {
+    [MSPCodes.MSP_STATUS]: STATUS_BASE_LENGTH,
+    [MSPCodes.MSP_STATUS_EX]: STATUS_BASE_LENGTH,
 };
 
 // One decoder per MSP reply code; process_data dispatches here and logs codes with no entry.
@@ -1073,7 +1092,7 @@ const DECODERS: Partial<Record<number, Decoder>> = {
 
         fcStore.batteryState.voltage = data.readU8() / 10.0; // V
         fcStore.batteryState.mAhDrawn = data.readU16(); // mAh
-        fcStore.batteryState.amperage = data.readU16() / 100; // A
+        fcStore.batteryState.amperage = data.read16() / 100; // A
         fcStore.batteryState.batteryState = data.readU8();
         fcStore.batteryState.voltage = data.readU16() / 100;
     },
@@ -1706,9 +1725,14 @@ const DECODERS: Partial<Record<number, Decoder>> = {
 
     [MSPCodes.MSP2_GET_LED_STRIP_CONFIG_VALUES](data) {
         const fcStore = useFlightControllerStore();
-        fcStore.ledConfigValues.brightness = data.readU8();
-        fcStore.ledConfigValues.rainbow_delta = data.readU16();
-        fcStore.ledConfigValues.rainbow_freq = data.readU16();
+        fcStore.ledConfigValuesLoaded = false;
+        if (data.byteLength < 5) return;
+        fcStore.ledConfigValues = {
+            brightness: data.readU8(),
+            rainbow_delta: data.readU16(),
+            rainbow_freq: data.readU16(),
+        };
+        fcStore.ledConfigValuesLoaded = true;
     },
 
     [MSPCodes.MSP_CF_SERIAL_CONFIG](data) {
@@ -2095,6 +2119,12 @@ const DECODERS: Partial<Record<number, Decoder>> = {
         const fcStore = useFlightControllerStore();
         fcStore.ledStrip = [];
 
+        fcStore.ledStripAdvanced = null;
+        fcStore.ledStripProfile = null;
+        if (data.byteLength < 2 || (data.byteLength - 2) % 4 !== 0) {
+            return;
+        }
+
         const ledCount = (data.byteLength - 2) / 4;
 
         // The 32 bit config of each LED contains the following in LSB:
@@ -2112,10 +2142,11 @@ const DECODERS: Partial<Record<number, Decoder>> = {
         const layout = semver.gte(fcStore.config.apiVersion, API_VERSION_1_46)
             ? LED_MASK_LAYOUT
             : LED_MASK_LAYOUT_PRE_1_46;
-
         for (let i = 0; i < ledCount; i++) {
             fcStore.ledStrip.push(decodeLedMask(data.readU32(), layout));
         }
+        fcStore.ledStripAdvanced = data.readU8() === 1;
+        fcStore.ledStripProfile = data.readU8();
     },
 
     [MSPCodes.MSP_SET_LED_STRIP_CONFIG]() {
@@ -2316,12 +2347,26 @@ const DECODERS: Partial<Record<number, Decoder>> = {
         }
     },
 
+    // The FC echoes back the slider mode and multiplier it was sent; only the cutoffs are its
+    // answer. Switching a slider OFF sends nothing, so a reply still in flight carries a stale
+    // mode: never write the echo back, and drop the cutoffs once the slider is off (as the PID
+    // calculate reply does above).
     [MSPCodes.MSP_CALCULATE_SIMPLIFIED_GYRO](data) {
-        MspHelper.readGyroFilterSliderSettings(data);
+        const fcStore = useFlightControllerStore();
+        data.readU8(); // slider mode (echo)
+        data.readU8(); // slider multiplier (echo)
+        if (fcStore.tuningSliders.slider_gyro_filter) {
+            MspHelper.readGyroFilterCutoffs(data);
+        }
     },
 
     [MSPCodes.MSP_CALCULATE_SIMPLIFIED_DTERM](data) {
-        MspHelper.readDtermFilterSliderSettings(data);
+        const fcStore = useFlightControllerStore();
+        data.readU8(); // slider mode (echo)
+        data.readU8(); // slider multiplier (echo)
+        if (fcStore.tuningSliders.slider_dterm_filter) {
+            MspHelper.readDtermFilterCutoffs(data);
+        }
     },
 
     [MSPCodes.MSP_VALIDATE_SIMPLIFIED_TUNING](data) {
@@ -2543,11 +2588,15 @@ const DECODERS: Partial<Record<number, Decoder>> = {
         fcStore.wingConfig.tpa_speed_pitch_offset = data.read16();
         fcStore.wingConfig.yaw_type = data.readU8();
         fcStore.wingConfig.angle_pitch_offset = data.read16();
-        if (data.byteLength >= 51) {
+        const hasSpeedCurve = data.byteLength >= 51;
+        if (hasSpeedCurve) {
             fcStore.wingConfig.speed_curve_vref = data.readU8();
             fcStore.wingConfig.speed_curve_power = data.readU8();
             fcStore.wingConfig.speed_curve_min = data.readU16();
             fcStore.wingConfig.speed_curve_max = data.readU16();
+        }
+        if (hasSpeedCurve && data.byteLength >= 52) {
+            fcStore.wingConfig.tpa_max_pitot_speed = data.readU8();
         }
     },
 
@@ -3276,7 +3325,8 @@ const ENCODERS: Partial<Record<number, Encoder>> = {
             .push8(fcStore.wingConfig.speed_curve_vref)
             .push8(fcStore.wingConfig.speed_curve_power)
             .push16(fcStore.wingConfig.speed_curve_min)
-            .push16(fcStore.wingConfig.speed_curve_max);
+            .push16(fcStore.wingConfig.speed_curve_max)
+            .push8(fcStore.wingConfig.tpa_max_pitot_speed);
     },
 };
 

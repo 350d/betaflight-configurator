@@ -21,6 +21,7 @@
 
 import type { RadioGroupItem, RadioGroupValue } from "@nuxt/ui";
 import { useDialogStore, type DialogListeners, type DialogProps, type DialogType } from "@/stores/dialog";
+import { i18n } from "@/js/localization";
 
 /** A dialog button handler; callers pass null or omit it when the button only closes. */
 type DialogCallback = (() => void) | null | undefined;
@@ -77,9 +78,10 @@ export function useDialog() {
             {
                 title,
                 text,
-                yesText: options.yesText || "Yes",
-                noText: options.noText || "No",
                 ...options,
+                // After the spread, so an explicit undefined label still gets the translated default.
+                yesText: options.yesText || i18n.getMessage("yes"),
+                noText: options.noText || i18n.getMessage("no"),
             },
             {
                 yes: () => {
@@ -104,8 +106,8 @@ export function useDialog() {
             {
                 title,
                 text,
-                confirmText: options.confirmText || "OK",
                 ...options,
+                confirmText: options.confirmText || i18n.getMessage("OK"),
             },
             {
                 confirm: () => {
@@ -118,14 +120,14 @@ export function useDialog() {
         );
     };
 
-    const openWait = (title: string, onCancel?: DialogCallback, options: WaitOptions = {}) => {
-        store.open(
+    const openWait = (title: string, onCancel?: DialogCallback, options: WaitOptions = {}): number => {
+        return store.open(
             "WaitDialog",
             {
                 title,
                 showCancel: !!onCancel,
-                cancelText: options.cancelText || "Cancel",
                 ...options,
+                cancelText: options.cancelText || i18n.getMessage("cancel"),
             },
             {
                 cancel: () => {
@@ -144,8 +146,8 @@ export function useDialog() {
         options: RadioGroupItem[],
         onConfirm?: ((selectedValue: RadioGroupValue | null) => void) | null,
         onCancel?: DialogCallback,
-        confirmText = "OK",
-        cancelText = "Cancel",
+        confirmText = i18n.getMessage("OK"),
+        cancelText = i18n.getMessage("cancel"),
     ) => {
         store.open(
             "ProfileSelectionDialog",
@@ -236,8 +238,8 @@ export function useDialog() {
      * Opens a wait dialog and returns a close function.
      */
     const showWait = (title: string, onCancel?: DialogCallback, options: WaitOptions = {}): WaitHandle => {
-        openWait(title, onCancel, options);
-        return { close: () => store.close() };
+        const id = openWait(title, onCancel, options);
+        return { close: () => store.close(id) };
     };
 
     const close = () => {

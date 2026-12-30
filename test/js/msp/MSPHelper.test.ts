@@ -1,4 +1,25 @@
-import { beforeEach, describe, expect, it } from "vitest";
+/*
+ * This file is part of Betaflight.
+ *
+ * Betaflight is free software. You can redistribute this software
+ * and/or modify this software under the terms of the GNU General
+ * Public License as published by the Free Software Foundation,
+ * either version 3 of the License, or (at your option) any later
+ * version.
+ *
+ * Betaflight is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ *
+ * See the GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this software.
+ *
+ * If not, see <http://www.gnu.org/licenses/>.
+ */
+
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import semver from "semver";
 import MspHelper from "../../../src/js/msp/MSPHelper";
 import MSPCodes, { MSP2TextType } from "../../../src/js/msp/MSPCodes";
@@ -6,7 +27,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { useFlightControllerStore } from "../../../src/stores/fc";
 import { API_VERSION_1_47 } from "../../../src/js/data_storage";
 import { MspBuffer, MspDataView } from "../../../src/js/msp/mspBytes";
-import type { MspRequest, MspResponse } from "../../../src/js/msp";
+import MSP, { type MspRequest, type MspResponse } from "../../../src/js/msp";
+import { serial } from "../../../src/js/serial";
 
 describe("MspHelper", () => {
     let fcStore: ReturnType<typeof useFlightControllerStore>;
@@ -131,6 +153,27 @@ describe("MspHelper", () => {
             expect(new Uint16Array(fcStore.motorData).slice(0, motorCount)).toEqual(motorBytes);
             expect(fcStore.motorData.slice(motorCount, 8)).toContain(undefined);
         });
+        it("handles a negative MSP_BATTERY_STATE amperage", () => {
+            // The firmware sends the current as a signed 16-bit value in 0.01 A steps.
+            const payload = new DataView(new ArrayBuffer(11));
+            payload.setUint8(0, 4); // cell count
+            payload.setUint16(1, 1500, true); // capacity, mAh
+            payload.setUint8(3, 168); // legacy voltage, 0.1 V
+            payload.setUint16(4, 0, true); // mAh drawn
+            payload.setInt16(6, -2, true); // amperage, 0.01 A
+            payload.setUint8(8, 0); // battery state
+            payload.setUint16(9, 1680, true); // voltage, 0.01 V
+
+            mspHelper.process_data({
+                code: MSPCodes.MSP_BATTERY_STATE,
+                dataView: new MspDataView(payload.buffer),
+                crcError: false,
+                unsupported: 0,
+                callbacks: [],
+            });
+
+            expect(fcStore.batteryState.amperage).toEqual(-0.02);
+        });
         it("handles MSP_BOARD_INFO correctly for API version", () => {
             fcStore.config.apiVersion = API_VERSION_1_47;
             const infoBuffer = new MspBuffer();
@@ -226,6 +269,84 @@ describe("MspHelper", () => {
             expect(q.y).toBeCloseTo(0, 3);
             expect(q.z).toBeCloseTo(16384 / 32767, 3);
         });
+    });
+
+    describe("simplified filter calculate replies", () => {
+        // Reply layout: U8 mode, U8 multiplier, U16 lpf1, U16 lpf2, U16 dyn min, U16 dyn max, 2x U32 reserved.
+        function calculateReply(code: number, mode: number, multiplier: number, cutoffs: number[]) {
+            const buffer = new MspBuffer();
+            buffer.push8(mode).push8(multiplier);
+            cutoffs.forEach((hz) => buffer.push16(hz));
+            buffer.push32(0).push32(0);
+            mspHelper.process_data({
+                code,
+                dataView: new MspDataView(new Uint8Array(buffer).buffer),
+                crcError: false,
+                unsupported: 0,
+                callbacks: [],
+            });
+        }
+
+        const cases = [
+            {
+                name: "gyro",
+                code: MSPCodes.MSP_CALCULATE_SIMPLIFIED_GYRO,
+                mode: "slider_gyro_filter",
+                multiplier: "slider_gyro_filter_multiplier",
+                fields: ["gyro_lowpass_hz", "gyro_lowpass2_hz", "gyro_lowpass_dyn_min_hz", "gyro_lowpass_dyn_max_hz"],
+            },
+            {
+                name: "D-term",
+                code: MSPCodes.MSP_CALCULATE_SIMPLIFIED_DTERM,
+                mode: "slider_dterm_filter",
+                multiplier: "slider_dterm_filter_multiplier",
+                fields: [
+                    "dterm_lowpass_hz",
+                    "dterm_lowpass2_hz",
+                    "dterm_lowpass_dyn_min_hz",
+                    "dterm_lowpass_dyn_max_hz",
+                ],
+            },
+        ] as const;
+
+        const cutoffs = (fields: readonly (keyof typeof fcStore.filterConfig)[]) =>
+            fields.map((field) => fcStore.filterConfig[field]);
+
+        it.each(cases)("applies the $name cutoffs while the slider is on", ({ code, mode, multiplier, fields }) => {
+            fcStore.tuningSliders[mode] = 1;
+            fcStore.tuningSliders[multiplier] = 130;
+
+            calculateReply(code, 1, 130, [0, 250, 200, 500]);
+
+            expect(cutoffs(fields)).toEqual([0, 250, 200, 500]);
+        });
+
+        it.each(cases)(
+            "keeps the $name slider off and the cutoffs manual when the reply lands after switching off",
+            ({ code, mode, multiplier, fields }) => {
+                fcStore.tuningSliders[mode] = 0;
+                fcStore.tuningSliders[multiplier] = 130;
+                fields.forEach((field, i) => (fcStore.filterConfig[field] = [150, 0, 0, 0][i]));
+
+                // Echo of the request sent while the slider was still on.
+                calculateReply(code, 1, 130, [0, 250, 200, 500]);
+
+                expect(fcStore.tuningSliders[mode]).toBe(0);
+                expect(cutoffs(fields)).toEqual([150, 0, 0, 0]);
+            },
+        );
+
+        it.each(cases)(
+            "does not overwrite the current $name multiplier with an older echo",
+            ({ code, mode, multiplier }) => {
+                fcStore.tuningSliders[mode] = 1;
+                fcStore.tuningSliders[multiplier] = 140;
+
+                calculateReply(code, 1, 120, [0, 250, 200, 500]);
+
+                expect(fcStore.tuningSliders[multiplier]).toBe(140);
+            },
+        );
     });
 
     describe("MSP2 text types", () => {
@@ -359,6 +480,102 @@ describe("MspHelper", () => {
 
         it("emits no payload for a text type MSP2_SET_TEXT cannot serialize", () => {
             expect(mspHelper.crunch(MSPCodes.MSP2_SET_TEXT, MSP2TextType.BUILDKEY)).toEqual([]);
+        });
+    });
+
+    describe("applyArmingState", () => {
+        let send: MockInstance<typeof serial.send>;
+
+        beforeEach(() => {
+            vi.spyOn(serial, "connected", "get").mockReturnValue(true);
+            send = vi.spyOn(serial, "send").mockImplementation(async () => ({ bytesSent: 0 }));
+            MSP.callbacks = [];
+            MSP.parked.clear();
+        });
+
+        afterEach(() => {
+            MSP.callbacks_cleanup();
+            vi.restoreAllMocks();
+        });
+
+        // The arming-disabled byte of each request on the wire, in send order.
+        function wireArmingDisabled() {
+            return send.mock.calls.map((call) => new Uint8Array(call[0] as ArrayBuffer)[5]);
+        }
+
+        it("sends disable, enable, disable in call order when the calls come before any reply", () => {
+            mspHelper.disableArming();
+            mspHelper.enableArmingForMotorTest();
+            mspHelper.disableArming();
+
+            expect(wireArmingDisabled()).toEqual([1, 0, 1]);
+            expect(fcStore.config.armingDisabled).toBe(true);
+            expect(fcStore.config.runawayTakeoffPreventionDisabled).toBe(false);
+        });
+
+        it("sends the request when the store already has the target state", () => {
+            mspHelper.disableArming();
+            mspHelper.disableArming();
+
+            expect(wireArmingDisabled()).toEqual([1, 1]);
+        });
+
+        describe("with all replies lost", () => {
+            beforeEach(() => {
+                vi.useFakeTimers();
+            });
+
+            afterEach(() => {
+                MSP.callbacks_cleanup();
+                vi.useRealTimers();
+            });
+
+            it("resends only the last target state after disable, enable, disable", () => {
+                mspHelper.disableArming();
+                mspHelper.enableArming();
+                mspHelper.disableArming();
+                expect(wireArmingDisabled()).toEqual([1, 0, 1]);
+
+                vi.advanceTimersByTime(MSP.TIMEOUT * MSP.MAX_RETRIES);
+
+                // MAX_RETRIES - 1 resends, all of them of the last request.
+                expect(wireArmingDisabled()).toEqual([1, 0, 1, 1, 1]);
+                // The entries stay queued for a late reply.
+                expect(MSP.callbacks.filter((e) => e.code === MSPCodes.MSP_SET_ARMING_DISABLED)).toHaveLength(3);
+            });
+
+            it("resends the last target state after enable, disable, enable", () => {
+                mspHelper.enableArming();
+                mspHelper.disableArming();
+                mspHelper.enableArming();
+
+                vi.advanceTimersByTime(MSP.TIMEOUT * MSP.MAX_RETRIES);
+
+                expect(wireArmingDisabled()).toEqual([0, 1, 0, 0, 0]);
+            });
+
+            it("runs all pending callbacks on one reply, the newest first", () => {
+                const order: string[] = [];
+                mspHelper.disableArming(() => order.push("disable 1"));
+                mspHelper.enableArming(() => order.push("enable"));
+                mspHelper.disableArming(() => order.push("disable 2"));
+                vi.advanceTimersByTime(MSP.TIMEOUT);
+
+                mspHelper.process_data({
+                    code: MSPCodes.MSP_SET_ARMING_DISABLED,
+                    dataView: new MspDataView(new ArrayBuffer(0)),
+                    crcError: false,
+                    unsupported: 0,
+                    callbacks: MSP.callbacks,
+                });
+
+                expect(order).toEqual(["disable 2", "enable", "disable 1"]);
+                expect(MSP.callbacks).toHaveLength(0);
+                // No timer is left to resend.
+                send.mockClear();
+                vi.advanceTimersByTime(MSP.TIMEOUT * MSP.MAX_RETRIES);
+                expect(send).not.toHaveBeenCalled();
+            });
         });
     });
 });

@@ -25,9 +25,9 @@
             >
                 <div
                     ref="cliWindowRef"
-                    class="cli-window h-full w-full p-[5px] overflow-y-scroll overflow-x-hidden font-mono text-white [contain:content]"
+                    class="cli-window selectable-text h-full w-full p-[5px] overflow-y-scroll overflow-x-hidden font-mono text-white [contain:content]"
                 >
-                    <div ref="windowWrapperRef" class="cli-wrapper select-text whitespace-pre-wrap h-0"></div>
+                    <div ref="windowWrapperRef" class="cli-wrapper whitespace-pre-wrap h-0"></div>
                 </div>
             </div>
             <div class="relative mt-2">
@@ -105,9 +105,9 @@
         </UModal>
 
         <!-- Bottom toolbar -->
-        <div class="content_toolbar xs-compressed toolbar_fixed_bottom flex items-center gap-2">
-            <UButton :label="$t('cliSaveToFileBtn')" @click="cli.saveFile" variant="soft" />
-            <UButton :label="$t('cliLoadFromFileBtn')" @click="handleLoadFile" variant="soft" />
+        <div class="content_toolbar toolbar_fixed_bottom">
+            <UButton :label="$t('saveToFile')" @click="cli.saveFile" variant="soft" />
+            <UButton :label="$t('loadFromFile')" @click="handleLoadFile" variant="soft" />
             <UButton :label="$t('cliClearOutputHistoryBtn')" @click="cli.clearHistory" variant="soft" />
             <UButton
                 :label="cli.state.copyButtonText"
@@ -349,15 +349,6 @@ body.mobile-app-shell {
     background-image: url("../../images/light-wide-1.svg");
 }
 
-/* Allow text selection in the CLI output area.
-   The global `* { user-select: none }` in main.less disables selection everywhere,
-   so we re-enable it on the scroll container and all descendants (runtime-generated
-   spans from syntax highlighting, text nodes, etc.). */
-.tab-cli .cli-window,
-.tab-cli .cli-window * {
-    user-select: text;
-}
-
 /* Runtime-generated syntax highlighting — one-dark-pro palette */
 .tab-cli .cli-window .error_message {
     color: red;
@@ -401,8 +392,6 @@ body.mobile-app-shell {
     .tab-cli .content_toolbar.toolbar_fixed_bottom {
         position: static;
         width: 100%;
-        max-width: 100%;
-        flex-wrap: wrap;
         justify-content: center;
         border-start-start-radius: 0;
     }

@@ -5,8 +5,8 @@
             <WikiButton docUrl="presets" />
             <div class="flex items-center gap-2 flex-wrap mb-2 justify-end">
                 <UButton :label="$t('presetSources')" size="xs" @click="openSourcesDialog" />
-                <UButton :label="$t('presetsBackupLoad')" size="xs" @click="loadConfigBackup" />
-                <UButton :label="$t('presetsBackupSave')" size="xs" @click="saveConfigBackup" />
+                <UButton :label="$t('presetsBackupLoad')" size="xs" :disabled="!canUseFC" @click="loadConfigBackup" />
+                <UButton :label="$t('presetsBackupSave')" size="xs" :disabled="!canUseFC" @click="saveConfigBackup" />
             </div>
 
             <div class="flex flex-col gap-2 mb-3">
@@ -102,22 +102,19 @@
         </div>
 
         <div class="content_toolbar toolbar_fixed_bottom">
-            <div class="flex gap-2">
-                <UButton
-                    :label="$t('presetsButtonCancel')"
-                    :disabled="!store.canApply"
-                    size="xs"
-                    @click="store.clearPickedPresets()"
-                    color="error"
-                    variant="soft"
-                />
-                <UButton
-                    :label="$t('presetsButtonSave')"
-                    :disabled="!store.canApply"
-                    size="xs"
-                    @click="applyPickedPresets()"
-                />
-            </div>
+            <UButton
+                :label="$t('presetsButtonClearSelection')"
+                :disabled="!store.canApply || isSaving"
+                @click="store.clearPickedPresets()"
+                color="error"
+                variant="soft"
+            />
+            <UButton
+                :label="$t('saveAndReboot')"
+                :loading="isSaving"
+                :disabled="!store.canApply || !canUseFC"
+                @click="applyPickedPresets()"
+            />
         </div>
 
         <PresetDetailsDialog
@@ -181,7 +178,7 @@
             </template>
             <template #body>
                 <div class="presets_cli_background">
-                    <div class="presets_cli_window">
+                    <div class="presets_cli_window selectable-text">
                         <div class="presets_cli_wrapper">
                             <template v-for="(failure, idx) in store.applyState.cliErrors" :key="idx">
                                 <div>{{ failure.command }}</div>
@@ -199,12 +196,7 @@
             </template>
             <template #footer>
                 <div class="flex justify-end gap-2 w-full">
-                    <UButton
-                        :label="$t('presetsButtonCancel')"
-                        variant="outline"
-                        size="xs"
-                        @click="closeCliErrorsWithoutSaving"
-                    />
+                    <UButton :label="$t('cancel')" variant="outline" size="xs" @click="closeCliErrorsWithoutSaving" />
                     <UButton :label="$t('presetsSaveAnyway')" size="xs" @click="saveAnywayAfterCliErrors" />
                 </div>
             </template>
@@ -213,6 +205,8 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from "vue";
+import { useSaving } from "@/composables/useSaving";
 import BaseTab from "./BaseTab.vue";
 import UiBox from "@/components/elements/UiBox.vue";
 import WikiButton from "@/components/elements/WikiButton.vue";
@@ -223,11 +217,9 @@ import PresetSourcesDialog from "./presets/PresetSourcesDialog.vue";
 import { usePresetsStore } from "@/stores/presets";
 import {
     MIN_FC_VERSION_FOR_MSP_CLI,
-    cancelScheduledReconnect,
-    isConnectionClosedError,
     isMspCliSupported,
-    saveAndReconnect,
-    scheduleReconnect,
+    exitAndReconnect,
+    saveAndLogFailure,
     useMspCliSession,
 } from "@/composables/useMspCliSession";
 import { useDialog } from "@/composables/useDialog";
@@ -239,8 +231,13 @@ import { generateFilename } from "@/js/utils/generate_filename";
 import { i18n } from "@/js/localization";
 import { update_sensor_status } from "@/js/serial_backend";
 
+const { isSaving, runSave } = useSaving();
+
 const store = usePresetsStore();
 const connectionStore = useConnectionStore();
+// A CLI save sets connectionValid false while the FC reboots. Send no CLI command then, as the
+// Backups and Flight Plan tabs do.
+const canUseFC = computed(() => connectionStore.connectionValid);
 const fcStore = useFlightControllerStore();
 const dialog = useDialog();
 const cliSession = useMspCliSession();
@@ -261,7 +258,6 @@ async function onTabMounted() {
 }
 
 function onTabCleanup() {
-    cancelScheduledReconnect();
     cliSession.cancel();
     store.resetTransientState();
 }
@@ -375,7 +371,9 @@ async function saveConfigBackup() {
     }
 }
 
-async function loadConfigBackup() {
+const loadConfigBackup = () => runSave(performLoadConfigBackup);
+
+async function performLoadConfigBackup() {
     if (!(await ensureCliPresetActionSupported())) {
         return;
     }
@@ -398,7 +396,7 @@ async function loadConfigBackup() {
         }
 
         store.appendPickedPreset({ title: i18n.getMessage("presetsBackupLoad") }, text.split(/\r?\n/), undefined);
-        await applyPickedPresets();
+        await performApplyPickedPresets();
     } catch (error) {
         if (isPickerAbortError(error)) {
             return;
@@ -439,7 +437,7 @@ function pickPresetAfterVersionCheck() {
         null,
         {
             yesText: i18n.getMessage("presetsWarningDialogYesButton"),
-            noText: i18n.getMessage("presetsWarningDialogNoButton"),
+            noText: i18n.getMessage("cancel"),
         },
     );
 }
@@ -468,12 +466,14 @@ async function applyPresetSelection() {
         null,
         {
             yesText: i18n.getMessage("presetsWarningDialogYesButton"),
-            noText: i18n.getMessage("presetsWarningDialogNoButton"),
+            noText: i18n.getMessage("cancel"),
         },
     );
 }
 
-async function applyPickedPresets() {
+const applyPickedPresets = () => runSave(performApplyPickedPresets);
+
+async function performApplyPickedPresets() {
     if (!(await ensureCliPresetActionSupported())) {
         return;
     }
@@ -497,12 +497,14 @@ async function applyPickedPresets() {
         return;
     }
 
-    await saveAndReconnect();
+    await saveAndLogFailure();
 }
 
 async function saveAnywayAfterCliErrors() {
-    store.closeCliErrorsDialog(true);
-    await saveAndReconnect();
+    await runSave(async () => {
+        store.closeCliErrorsDialog(true);
+        await saveAndLogFailure();
+    });
 }
 
 function closeCliErrorsWithoutSaving() {
@@ -517,16 +519,7 @@ async function handleCliErrorsDialogClose() {
     }
 
     if (!savePressed) {
-        try {
-            await cliSession.send("exit");
-        } catch (error) {
-            // `exit` reboots the FC; the port closing before it replies is expected, not a failure.
-            if (!isConnectionClosedError(error)) {
-                console.error("Failed to send exit:", error);
-            }
-        } finally {
-            scheduleReconnect();
-        }
+        await exitAndReconnect();
     }
 }
 </script>
@@ -559,13 +552,11 @@ async function handleCliErrorsDialogClose() {
     font-family: monospace;
     color: white;
     box-sizing: border-box;
-    user-select: text;
     float: inline-start;
 }
 
 .presets_cli_wrapper {
     white-space: pre-wrap;
-    user-select: text;
 }
 
 .presets_cli_window .error_message {
@@ -576,10 +567,6 @@ async function handleCliErrorsDialogClose() {
 @media only screen and (max-width: 1055px) {
     .tab-presets .content_wrapper {
         height: calc(100% - 87px);
-    }
-
-    .tab-presets .content_toolbar {
-        margin-top: 5px;
     }
 }
 

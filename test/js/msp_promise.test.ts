@@ -20,6 +20,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { useFlightControllerStore } from "../../src/stores/fc";
 import MSP from "../../src/js/msp";
 import { serial } from "../../src/js/serial";
 import MspHelper from "../../src/js/msp/MSPHelper";
@@ -49,9 +50,21 @@ function readFrame(bytes: number[]) {
     MSP.read({ data: new Uint8Array(bytes).buffer });
 }
 
-// serial.js is untyped JS; `connected` is the only protocol field serial.connected reads.
+// A fake transport with only the fields that serial.connected and serial.shouldBypassCrc read.
 function setProtocolConnected(connected: boolean) {
-    (serial as unknown as { _protocol: { connected: boolean } })._protocol = { connected };
+    (serial as unknown as { _protocol: { connected: boolean; shouldBypassCrc: () => boolean } })._protocol = {
+        connected,
+        shouldBypassCrc: () => false,
+    };
+}
+
+// The virtual transport of the facade, open or closed.
+function useVirtualLink(connected: boolean) {
+    const virtual = serial.selectProtocol({ type: "virtual", apiVersion: "1.47.0" }) as unknown as {
+        connected: boolean;
+    };
+    virtual.connected = connected;
+    (serial as unknown as { _protocol: unknown })._protocol = virtual;
 }
 
 describe("MSP promise semantics", () => {
@@ -201,12 +214,29 @@ describe("MSP promise semantics", () => {
             expect(serialSendSpy).not.toHaveBeenCalled();
         });
 
-        it("resolves undefined without touching serial.send when virtualMode is true", async () => {
-            const connectionStore = useConnectionStore();
-            connectionStore.virtualMode = true;
+        it("resolves undefined without touching serial.send while a virtual link is open", async () => {
+            useVirtualLink(true);
 
             await expect(MSP.promise(EEPROM_WRITE_CODE)).resolves.toBeUndefined();
             expect(serialSendSpy).not.toHaveBeenCalled();
+        });
+
+        it("rejects with MspCancelledError after the virtual link closed", async () => {
+            useConnectionStore().virtualMode = true; // the UI flag stays set after a virtual disconnect
+            useVirtualLink(false);
+
+            const promise = MSP.promise(EEPROM_WRITE_CODE);
+            promise.catch(() => {});
+            await expect(promise).rejects.toMatchObject({ reason: "disconnected" });
+            expect(serialSendSpy).not.toHaveBeenCalled();
+        });
+
+        it("sends on a real link, whatever the UI flag virtualMode says", async () => {
+            useConnectionStore().virtualMode = true;
+
+            const promise = MSP.promise(EEPROM_WRITE_CODE);
+            promise.catch(() => {});
+            expect(serialSendSpy).toHaveBeenCalled();
         });
     });
 
@@ -282,6 +312,116 @@ describe("MSP promise semantics", () => {
 
             expect(MSP.callbacks).toHaveLength(0);
         });
+
+        // The first payload byte of each request on the wire, in send order.
+        function wireValues() {
+            return serialSendSpy.mock.calls.map((call) => new Uint8Array(call[0] as ArrayBuffer)[5]);
+        }
+
+        it.each([{ values: [1, 2, 1] }, { values: [1, 2, 1, 2, 1] }, { values: [1, 2, 2, 1, 3, 1] }])(
+            "sends $values in call order, one per reply, and settles each with its own reply",
+            async ({ values }) => {
+                const settled: number[] = [];
+                const promises = values.map((value, index) =>
+                    MSP.promise(EEPROM_WRITE_CODE, [value]).then((response) => {
+                        settled.push(index);
+                        return response!.data.getUint8(0);
+                    }),
+                );
+
+                for (let i = 0; i < values.length; i++) {
+                    expect(wireValues()).toEqual(values.slice(0, i + 1));
+                    readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [values[i]]));
+                    await vi.advanceTimersByTimeAsync(0);
+                    expect(settled).toHaveLength(i + 1);
+                }
+
+                await expect(Promise.all(promises)).resolves.toEqual(values);
+                expect(settled).toEqual(values.map((_, index) => index));
+                expect(MSP.callbacks).toHaveLength(0);
+                expect(MSP.parked.size).toBe(0);
+                expect(vi.getTimerCount()).toBe(0);
+            },
+        );
+
+        it("keeps the order and rejects each request when all replies are lost", async () => {
+            const values = [1, 2, 1];
+            const results = Promise.allSettled(values.map((value) => MSP.promise(EEPROM_WRITE_CODE, [value])));
+
+            await vi.advanceTimersByTimeAsync(MSP.TIMEOUT * MSP.MAX_RETRIES * values.length);
+
+            for (const result of await results) {
+                expect(result).toMatchObject({ status: "rejected", reason: expect.any(MspTimeoutError) });
+            }
+            expect(wireValues()).toEqual(values.flatMap((value) => new Array(MSP.MAX_RETRIES).fill(value)));
+            expect(MSP.callbacks).toHaveLength(0);
+            expect(MSP.parked.size).toBe(0);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it("rejects each queued request on cleanup, and the next request sends at once", async () => {
+            const results = Promise.allSettled([1, 2, 1].map((value) => MSP.promise(EEPROM_WRITE_CODE, [value])));
+            expect(MSP.parked.get(EEPROM_WRITE_CODE)).toHaveLength(2);
+
+            MSP.callbacks_cleanup();
+
+            for (const result of await results) {
+                expect(result).toMatchObject({ status: "rejected", reason: expect.any(MspCancelledError) });
+            }
+
+            const next = MSP.promise(EEPROM_WRITE_CODE, [3]);
+            expect(wireValues()).toEqual([1, 3]);
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [3]));
+            await expect(next).resolves.toMatchObject({ command: EEPROM_WRITE_CODE });
+        });
+
+        it("parks a request made in a legacy callback behind the requests that are already parked", async () => {
+            let late: Promise<unknown> | undefined;
+            MSP.send_message(EEPROM_WRITE_CODE, [1], false, () => {
+                late = MSP.promise(EEPROM_WRITE_CODE, [3]);
+            });
+            const first = MSP.promise(EEPROM_WRITE_CODE, [1]);
+            const second = MSP.promise(EEPROM_WRITE_CODE, [2]);
+            expect(wireValues()).toEqual([1, 1]);
+
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [1]));
+            await first;
+            expect(wireValues()).toEqual([1, 1, 2]);
+
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [2]));
+            await second;
+            expect(wireValues()).toEqual([1, 1, 2, 3]);
+
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [3]));
+            await expect(late).resolves.toMatchObject({ command: EEPROM_WRITE_CODE });
+        });
+    });
+
+    describe("truncated reply", () => {
+        // Cycle time, I2C errors and sensors, but no flight mode.
+        const TRUNCATED_STATUS = [125, 0, 0, 0, 0, 0];
+
+        it("rejects a status without the flight mode and keeps the last known mode", async () => {
+            const { config } = useFlightControllerStore();
+            config.mode = 1;
+            const rejection = expect(MSP.promise(MSPCodes.MSP_STATUS)).rejects.toThrow("Truncated reply");
+
+            readFrame(v1ResponseFrame(MSPCodes.MSP_STATUS, TRUNCATED_STATUS));
+
+            await rejection;
+            expect(config.mode).toBe(1);
+        });
+
+        it("does not reject the next reply", async () => {
+            const rejection = expect(MSP.promise(MSPCodes.MSP_STATUS)).rejects.toThrow("Truncated reply");
+            readFrame(v1ResponseFrame(MSPCodes.MSP_STATUS, TRUNCATED_STATUS));
+            await rejection;
+
+            const next = MSP.promise(EEPROM_WRITE_CODE);
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, []));
+
+            await expect(next).resolves.toMatchObject({ command: EEPROM_WRITE_CODE });
+        });
     });
 
     describe("legacy interplay", () => {
@@ -326,6 +466,44 @@ describe("MSP promise semantics", () => {
             readFrame(v1ResponseFrame(EEPROM_WRITE_CODE, [1]));
             expect(legacyCallback).toHaveBeenCalledTimes(1);
             expect(legacyCallback).toHaveBeenCalledWith(expect.objectContaining({ command: EEPROM_WRITE_CODE }));
+        });
+
+        it("sends and retries a later identical request after an earlier one used all its retries", async () => {
+            const first = vi.fn();
+            const second = vi.fn();
+            MSP.send_message(EEPROM_WRITE_CODE, false, false, first);
+            await vi.advanceTimersByTimeAsync(MSP.TIMEOUT * MSP.MAX_RETRIES);
+            expect(serialSendSpy).toHaveBeenCalledTimes(MSP.MAX_RETRIES);
+
+            // The used-up entry stays queued, but it does not cover the new request.
+            MSP.send_message(EEPROM_WRITE_CODE, false, false, second);
+            expect(serialSendSpy).toHaveBeenCalledTimes(MSP.MAX_RETRIES + 1);
+            await vi.advanceTimersByTimeAsync(MSP.TIMEOUT);
+            expect(serialSendSpy).toHaveBeenCalledTimes(MSP.MAX_RETRIES + 2);
+
+            // One reply settles both.
+            readFrame(v1ResponseFrame(EEPROM_WRITE_CODE));
+            expect(first).toHaveBeenCalledTimes(1);
+            expect(second).toHaveBeenCalledTimes(1);
+            expect(MSP.callbacks).toHaveLength(0);
+        });
+
+        it("does not send an identical payload-less request again while the first one still retries", () => {
+            MSP.send_message(
+                EEPROM_WRITE_CODE,
+                false,
+                false,
+                vi.fn(() => {}),
+            );
+            MSP.send_message(
+                EEPROM_WRITE_CODE,
+                false,
+                false,
+                vi.fn(() => {}),
+            );
+
+            expect(serialSendSpy).toHaveBeenCalledTimes(1);
+            expect(MSP.callbacks.filter((entry) => entry.timer != null)).toHaveLength(1);
         });
     });
 

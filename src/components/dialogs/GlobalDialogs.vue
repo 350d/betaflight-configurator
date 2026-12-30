@@ -1,6 +1,7 @@
 <template>
     <div v-if="dialogStore.activeDialog">
         <component
+            :key="dialogStore.activeDialog.id"
             ref="currentDialogRef"
             :is="dialogComponents[dialogStore.activeDialog.type]"
             v-bind="dialogStore.activeDialog.props"
@@ -13,6 +14,7 @@
 import { useDialogStore, type DialogType } from "@/stores/dialog";
 import { ref, watch, nextTick, type Component } from "vue";
 import YesNoDialog from "./YesNoDialog.vue";
+import UnsavedChangesDialog from "./UnsavedChangesDialog.vue";
 import InformationDialog from "./InformationDialog.vue";
 import WaitDialog from "./WaitDialog.vue";
 import RebootDialog from "./RebootDialog.vue";
@@ -35,6 +37,7 @@ const currentDialogRef = ref<DialogExposed | null>(null);
 
 const dialogComponents = {
     YesNoDialog,
+    UnsavedChangesDialog,
     InformationDialog,
     WaitDialog,
     RebootDialog,

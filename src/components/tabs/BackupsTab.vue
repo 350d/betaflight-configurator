@@ -199,7 +199,7 @@
                 </template>
                 <template #body>
                     <div class="backups_cli_background">
-                        <div class="backups_cli_window">
+                        <div class="backups_cli_window selectable-text">
                             <template v-for="(failure, idx) in restoreErrors" :key="idx">
                                 <div>{{ failure.command }}</div>
                                 <div
@@ -215,11 +215,7 @@
                 </template>
                 <template #footer>
                     <div class="flex justify-end gap-2 w-full">
-                        <UButton
-                            :label="$t('presetsButtonCancel')"
-                            variant="outline"
-                            @click="closeRestoreErrors(false)"
-                        />
+                        <UButton :label="$t('cancel')" variant="outline" @click="closeRestoreErrors(false)" />
                         <UButton :label="$t('presetsSaveAnyway')" @click="closeRestoreErrors(true)" />
                     </div>
                 </template>
@@ -227,15 +223,14 @@
         </div>
 
         <!-- Bottom toolbar -->
-        <div class="content_toolbar toolbar_fixed_bottom flex items-center gap-2">
-            <div class="flex-1"></div>
+        <div class="content_toolbar toolbar_fixed_bottom">
             <UTooltip :text="$t('backupRequiresConnection')" :disabled="isConnected">
                 <span>
                     <UButton
-                        size="xs"
                         icon="i-lucide-save"
                         :disabled="!isConnected"
                         :class="{ 'pointer-events-none': !isConnected }"
+                        :loading="isSaving"
                         @click="createBackup"
                     >
                         {{ $t("actionBackup") }}
@@ -247,6 +242,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSaving } from "@/composables/useSaving";
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useTranslation } from "i18next-vue";
 import BaseTab from "./BaseTab.vue";
@@ -258,11 +254,9 @@ import { gui_log } from "@/js/gui_log";
 import { useConnectionStore } from "@/stores/connection";
 import {
     MIN_FC_VERSION_FOR_MSP_CLI,
-    cancelScheduledReconnect,
-    isConnectionClosedError,
     isMspCliSupported,
-    saveAndReconnect,
-    scheduleReconnect,
+    exitAndReconnect,
+    saveAndLogFailure,
     useMspCliSession,
 } from "@/composables/useMspCliSession";
 import { useDialog } from "@/composables/useDialog";
@@ -283,6 +277,8 @@ function describeError(error: unknown) {
     }
     return error;
 }
+
+const { isSaving, runSave } = useSaving();
 
 const { t } = useTranslation();
 const connectionStore = useConnectionStore();
@@ -379,7 +375,9 @@ async function loadBackups() {
     isLoading.value = false;
 }
 
-async function createBackup() {
+const createBackup = () => runSave(performCreateBackup);
+
+async function performCreateBackup() {
     if (!(await ensureMspCliSupported())) {
         return;
     }
@@ -478,7 +476,7 @@ async function restoreBackup(backup: Backup) {
         t("userBackupRestoreConfirm", { name: backup.name || t("itemBackup") }),
         {
             yesText: t("actionRestore"),
-            noText: t("presetsButtonCancel"),
+            noText: t("cancel"),
         },
     );
 
@@ -500,10 +498,9 @@ async function restoreBackup(backup: Backup) {
 
     const fileLines = text.split(/\r?\n/);
     const hasDefaultsPrefix = fileLines.some((line) => line.trim().toLowerCase() === "defaults nosave");
-    // A `diff all` / `dump` backup ends with a `save`, which reboots the FC. Replaying it
-    // inside the batch reboots the FC mid-batch and the `save` response times out, surfacing
-    // as a spurious "CLI errors" warning on every restore. Drop it and let saveAndReconnect()
-    // persist and reconnect after the batch (it already tolerates the reboot timeout).
+    // A `diff all` / `dump` backup ends with a `save`, which reboots the FC. In the batch, it
+    // reboots the FC with no reboot window and no reconnect. Drop it, and let saveAndReconnect()
+    // save and reconnect after the batch.
     const withoutSave = fileLines.filter((line) => line.trim().toLowerCase() !== "save");
     const commands = hasDefaultsPrefix ? withoutSave : ["defaults nosave", "", ...withoutSave];
 
@@ -530,7 +527,7 @@ async function restoreBackup(backup: Backup) {
     }
 
     gui_log(t("userBackupRestoreSuccess"));
-    await saveAndReconnect();
+    await saveAndLogFailure();
 }
 
 function closeRestoreErrors(saveAnyway: boolean) {
@@ -544,20 +541,11 @@ async function handleRestoreErrorsClose() {
     restoreSavePressed.value = false;
 
     if (savePressed) {
-        await saveAndReconnect();
+        await saveAndLogFailure();
         return;
     }
 
-    try {
-        await cliSession.send("exit");
-    } catch (error) {
-        // `exit` reboots the FC; the port closing before it replies is expected, not a failure.
-        if (!isConnectionClosedError(error)) {
-            console.error("Failed to send exit:", error);
-        }
-    } finally {
-        scheduleReconnect();
-    }
+    await exitAndReconnect();
 }
 
 async function deleteBackup(backupId: Backup["id"]) {
@@ -594,7 +582,6 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-    cancelScheduledReconnect();
     cliSession.cancel();
     unsubscribeLogin?.();
     unsubscribeLogout?.();
@@ -615,7 +602,6 @@ onUnmounted(() => {
         font-family: monospace;
         color: white;
         white-space: pre-wrap;
-        user-select: text;
     }
 
     .backups_cli_window .error_message {

@@ -1,4 +1,7 @@
 {
+    "ledStripLoadFailed": {
+        "message": "LED konfiguration kunne ikke indlæses. Genopret forbindelse og genindlæs denne fane før du gemmer."
+    },
     "yes": {
         "message": "Ja",
         "description": "General Yes message to be used across the application"
@@ -134,7 +137,7 @@
         "description": "Option in the port selection dropdown to allow the user to give permissions to the system to access a DFU device."
     },
     "bluetoothConnected": {
-        "message": "Forbundet til Bluetooth-enhed: $1"
+        "message": "Tilsluttet til Bluetooth-enhed: $1"
     },
     "bluetoothConnectionType": {
         "message": "Bluetooth forbindelsestype: $1"
@@ -220,6 +223,24 @@
     },
     "save": {
         "message": "Gem"
+    },
+    "saveAndReboot": {
+        "message": "Gem og genstart"
+    },
+    "refresh": {
+        "message": "Opdater"
+    },
+    "saveToFile": {
+        "message": "Gem som fil"
+    },
+    "loadFromFile": {
+        "message": "Indlæs fra fil"
+    },
+    "loadFromClipboard": {
+        "message": "Sæt ind fra udklipsholder"
+    },
+    "copyToClipboard": {
+        "message": "Kopier til udklipsholder"
     },
     "autoConnectEnabled": {
         "message": "Autotilslut er aktiv - tilslutning forsøges automatisk, når ny port registreres"
@@ -436,7 +457,7 @@
         "message": "PID tuning"
     },
     "tabAutotune": {
-        "message": "Auto tuning"
+        "message": "Autotuning"
     },
     "tabBlackboxViewer": {
         "message": "Vis Blackbox log",
@@ -637,7 +658,7 @@
         "message": "Slet alt"
     },
     "logAutoScroll": {
-        "message": "Rul automatisk"
+        "message": "Autorulning"
     },
     "fileSystemPickerFiles": {
         "message": "{{typeof}} filer",
@@ -837,6 +858,21 @@
     "tabSwitchWaitForOperation": {
         "message": "Du <span class=\"message-negative\">kan ikke</span> gøre dette lige nu, afvent aktuel operations færdiggørelse..."
     },
+    "unsavedChangesTitle": {
+        "message": "Ændringer som ikke er gemt"
+    },
+    "unsavedChangesText": {
+        "message": "Denne fane har ændringer, der ikke er gemt endnu."
+    },
+    "unsavedChangesSave": {
+        "message": "Gem ændringer"
+    },
+    "unsavedChangesLeave": {
+        "message": "Forlad uden at gemme"
+    },
+    "unsavedChangesStay": {
+        "message": "Bliv på fane"
+    },
     "tabSwitchUpgradeRequired": {
         "message": "Du skal <strong>opgradere</strong> din firmware til seneste version af Betaflight, inden du kan benytte $1-fanen."
     },
@@ -947,7 +983,7 @@
         "message": "Vi har også en <a href=\"https://www.facebook.com/groups/betaflightgroup/\" target=\"_blank\" rel=\"noopener noreferrer\">Facebook-gruppe</a>.<br />Meld dig ind i gruppen vedrørende Betaflight, for at stille spørgsmål om opsætning eller blot hænge ud med andre piloter."
     },
     "defaultDiscordText": {
-        "message": "Betaflight <a href=\"https://discord.betaflight.com/invite\" target=\"_blank\" rel=\"noopener noreferrer\">Discord Server</a>.<br />Del din flyve oplevelse, skriv om Betaflight, hjælp andre eller få hjælp til dig selv fra Betaflight fællesskabet."
+        "message": "Betaflight <a href=\"https://discord.betaflight.com/invite\" target=\"_blank\" rel=\"noopener noreferrer\">Discord Server</a>.<br />Del flyveoplevelsen, skriv om Betaflight, hjælp andre eller få selv hjælp fra Betaflight-fællesskabet."
     },
     "defaultRedditText": {
         "message": "Tilmeld dig vores <a href=\"https://www.reddit.com/r/Betaflight/\" target=\"_blank\" rel=\"noopener noreferrer\">Betaflight Subreddit</a>.<br />Diskuter funktioner, stil spørgsmål og forbind dig med Betaflight fællesskabet på Reddit."
@@ -1430,7 +1466,7 @@
         "message": "ESC telemetri seriel port"
     },
     "escSensorSerialPortHelp": {
-        "message": "UART som ESC telemetri er forbundet til. Indstilles selv af ESC sensor fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som ESC telemetri er tilsluttet. Indstilles selv af ESC sensor fra API 1.49; fanen Porte viser kun for info."
     },
     "featureESC_SENSOR": {
         "message": "Brug KISS/BLHeli_32 ESC telemetri <b>over en separat ledning</b>"
@@ -1478,7 +1514,7 @@
         "message": "Seriel port"
     },
     "rcdeviceSerialPortHelp": {
-        "message": "UART som RunCam protokol er forbundet til. Indstilles selv af enhed fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som RunCam protokol er tilsluttet. Indstilles selv af enhed fra API 1.49; fanen Porte viser kun for info."
     },
     "configurationTelemetryHelp": {
         "message": "Telemetri data transmitteres til sender"
@@ -1515,13 +1551,13 @@
         "message": "Seriel port til afstand sensor"
     },
     "rangefinderSerialPortHelp": {
-        "message": "UART som afstand sensor er forbundet til. Indstilles selv af sensor fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som afstand sensor er tilsluttet. Indstilles selv af sensor fra API 1.49; fanen Porte viser kun for info."
     },
     "opticalflowSerialPort": {
         "message": "Seriel port til optisk sensor"
     },
     "opticalflowSerialPortHelp": {
-        "message": "UART som optisk sensor er forbundet til. Indstilles selv af sensor fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som optisk sensor er tilsluttet. Indstilles selv af sensor fra API 1.49; fanen Porte viser kun for info."
     },
     "configurationOpticalflow": {
         "message": "Optisk sensor",
@@ -1887,7 +1923,7 @@
         "message": "Seriel port"
     },
     "gpsSerialPortHelp": {
-        "message": "UART som GPS modul er forbundet til. Ændring af kræver en genstart af FC."
+        "message": "UART som GPS modul er tilsluttet. Ændring af kræver en genstart af FC."
     },
     "gpsSerialBaud": {
         "message": "Baud hastighed"
@@ -1906,7 +1942,7 @@
         "message": "CAN databus"
     },
     "dronecanCanDeviceHelp": {
-        "message": "CAN databus som DroneCAN moduler er forbundet til. Dette tilhører DroneCAN som helhed, så en ændring påvirker alle DroneCAN enheder, ikke bare GPS. Ændring kræver en genstart."
+        "message": "CAN databus som DroneCAN moduler er tilsluttet. Dette tilhører DroneCAN som helhed, så en ændring påvirker alle DroneCAN enheder, ikke bare GPS. Ændring kræver en genstart."
     },
     "dronecanSaveFailed": {
         "message": "Kunne ikke konfigurere CAN databus, så intet blev gemt."
@@ -1947,7 +1983,7 @@
         "message": "Seriel port"
     },
     "receiverSerialPortHelp": {
-        "message": "UART den serielle modtager er forbundet til. Baud-raten følger udbyderen, så der er intet at sætte her. Ændring af porten kræver en genstart."
+        "message": "UART den serielle modtager er tilsluttet. Baud-raten følger udbyderen, så der er intet at sætte her. Ændring af porten kræver en genstart."
     },
     "receiverSerialPortSaveFailed": {
         "message": "Kunne ikke konfigurere seriel port til modtageren, så intet blev gemt."
@@ -1970,9 +2006,6 @@
     "configurationEepromSaved": {
         "message": "$t(eeprom_saved_ok.message)",
         "description": "Don't translate!!!"
-    },
-    "configurationButtonSave": {
-        "message": "Gem og genstart"
     },
     "dialogClose": {
         "message": "Luk"
@@ -2014,7 +2047,7 @@
         "message": "<strong>Bemærk:</strong> Deaktivér <span class=\"message-negative\">IKKE</span> MSP på den første serielle port med mindre du ved, hvad du gør. Du kan risikere at skulle brænde firmware image igen og så måske slette din konfiguration af FC."
     },
     "portsTilesHelp": {
-        "message": "Denne firmware tildeler den serielle port på fanen for en funktion. Hver box nedenfor viser, hvilken funktion der er forbundet til hvilken port eller hvilken sensor som er aktiv."
+        "message": "Denne firmware tildeler den serielle port på fanen for en funktion. Hver box nedenfor viser, hvilken funktion der er tilsluttet hvilken port eller hvilken sensor som er aktiv."
     },
     "portsPeripheralsUnsupported": {
         "message": "Denne firmware rapporterer endnu vedrørende periferi udstyr."
@@ -2433,6 +2466,10 @@
         "message": "En ekstra faktor, der udelukkende styres af værdi fra pind flyt, som hjælper med at skubbe fartøjet hurtigt ind i hurtig pind skift.<br><br>FF kan ikke forårsage svingninger, tillader en lavere P for lignende pind flyt, og forskyder den naturlige modstand af D mod støj ved pind flyt.<br><br>Lav eller nul værdi vil resultere i en mere glat bevægelse, men også en mere forsinket reaktion på flyt af pind.",
         "description": "Feedforward Term helpicon message on PID table titlebar"
     },
+    "pidTuningPhysicalUnitP": {
+        "message": "% / 100°/s",
+        "description": "Unit label for P in physical units"
+    },
     "pidTuningMaxRateWarning": {
         "message": "<span class=\"message-negative\"><b>Advarsel:</b></span> meget høje hastigheder kan resultere i desynk ved hurtige deaccelerationer."
     },
@@ -2501,12 +2538,6 @@
     },
     "throttle": {
         "message": "Gas"
-    },
-    "pidTuningButtonSave": {
-        "message": "Gem"
-    },
-    "pidTuningButtonRefresh": {
-        "message": "Opfrisk"
     },
     "pidTuningCopyProfile": {
         "message": "Kopier PID profil"
@@ -2651,12 +2682,6 @@
         "message": "Gas [T]",
         "description": "Throttle label in signal graph"
     },
-    "receiverButtonSave": {
-        "message": "Gem"
-    },
-    "receiverButtonRefresh": {
-        "message": "Opfrisk"
-    },
     "receiverButtonBind": {
         "message": "Forbind modtager"
     },
@@ -2710,9 +2735,6 @@
     },
     "auxiliaryAddLink": {
         "message": "Tilknyt kanal"
-    },
-    "auxiliaryButtonSave": {
-        "message": "Gem"
     },
     "auxiliaryAutoChannelSelect": {
         "message": "AUTO"
@@ -2926,10 +2948,6 @@
         "message": "Deaktiver kontrol af VTX indstillinger via OSD",
         "description": "Help text to VTX CONTROL DISABLE mode"
     },
-    "auxiliaryHelpMode_VTXPOWER": {
-        "message": "Rul gennem niveauer for VTX effekt (hvis VTX har denne mulighed)",
-        "description": "Help text to VTX POWER mode"
-    },
     "auxiliaryHelpMode_VTXPITMODE": {
         "message": "Skift VTX til pit mode (lav udgangseffekt), skal være understøttet af VTX",
         "description": "Help text to VTX PIT MODE mode"
@@ -3086,9 +3104,6 @@
         "message": "Vælg batteri profil",
         "description": "Allows switching battery profiles via RC channel"
     },
-    "adjustmentsSave": {
-        "message": "Gem"
-    },
     "adjustmentsShowAll": {
         "message": "Vis alle PID profiler"
     },
@@ -3125,9 +3140,6 @@
     },
     "servosLiveMode": {
         "message": "Aktivér Live-tilstand"
-    },
-    "servosButtonSave": {
-        "message": "Gem"
     },
     "gpsHead": {
         "message": "Generelt"
@@ -3285,11 +3297,11 @@
     },
     "flightPlanSpeedWithUnit": {
         "message": "Hastighed <span class=\"units\">{{unit}}</span>",
-        "description": "Waypoint editor label. {{unit}} is the selected speed unit: kts or km/h"
+        "description": "Waypoint editor label. {{unit}} is the selected speed unit: mph or km/h"
     },
     "flightPlanSpeedAria": {
         "message": "Hastighed i {{unit}}",
-        "description": "Plain-text aria-label variant of flightPlanSpeedWithUnit for screen readers. {{unit}} is kts or km/h"
+        "description": "Plain-text aria-label variant of flightPlanSpeedWithUnit for screen readers. {{unit}} is mph or km/h"
     },
     "flightPlanUnits": {
         "message": "Enhed",
@@ -3716,6 +3728,15 @@
     "sensorsMagTitle": {
         "message": "Kompas"
     },
+    "sensorsAltitudeDisplayTitle": {
+        "message": "Højde - {{unit}}"
+    },
+    "sensorsSonarDisplayTitle": {
+        "message": "Sonar - {{unit}}"
+    },
+    "sensorsPitotDisplayTitle": {
+        "message": "Luftfart - {{unit}}"
+    },
     "sensorsAltitudeTitle": {
         "message": "Højde - meter"
     },
@@ -3746,20 +3767,11 @@
     "cliReboot": {
         "message": "CLI genstart registreret"
     },
-    "cliSaveToFileBtn": {
-        "message": "Gem som fil"
-    },
     "cliClearOutputHistoryBtn": {
         "message": "Ryd CLI vindue"
     },
-    "cliCopyToClipboardBtn": {
-        "message": "Kopier til udklipsholder"
-    },
     "cliCopySuccessful": {
         "message": "Kopieret"
-    },
-    "cliLoadFromFileBtn": {
-        "message": "Indlæs fra fil"
     },
     "cliSupportRequestBtn": {
         "message": "Indsend logoplysninger til Support"
@@ -3817,9 +3829,6 @@
     },
     "blackboxConfiguration": {
         "message": "Blackbox konfiguration"
-    },
-    "blackboxButtonSave": {
-        "message": "Gem og genstart"
     },
     "blackboxLoggingNone": {
         "message": "Ingen logning"
@@ -4033,7 +4042,7 @@
         "message": "Manuel baud hastighed"
     },
     "firmwareFlasherManualBaudDescription": {
-        "message": "Manuel valg af baud rate for FC, som ikke understøtter standard hastighed eller forbinder via bluetooth.<br /><span class=\"message-negative\">Bemærk:</span> Ikke brugt hvis forbundet via USB DFU"
+        "message": "Manuel valg af baud rate for FC, som ikke understøtter standard hastighed eller forbinder via bluetooth.<br /><span class=\"message-negative\">Bemærk:</span> Ikke brugt hvis tilsluttet via USB DFU"
     },
     "firmwareFlasherShowReleaseOptions": {
         "message": "Vis tilvalg for udgivelser"
@@ -4243,9 +4252,6 @@
     },
     "ledStripHelp": {
         "message": "FC kan styre farver og effekter på individuelle LED'er på en strimmel.<br />Opsæt LED'er i gitteret, opsæt ledningsrækkefølge og forbnd så LED'erne på dit fartøj jf. gitterpositionerne. LED'er uden ledningsnummer vil ikke blive gemt.<br />Dobbeltklik på en farve for at redigere HSV-værdierne."
-    },
-    "ledStripButtonSave": {
-        "message": "Gem"
     },
     "ledStripColorSetupTitle": {
         "message": "Farve opsætning",
@@ -5053,6 +5059,10 @@
     "failsafeChannelFallbackSettingsTitle": {
         "message": "Indstilling - Trin 1 - fejlsikring via kanal"
     },
+    "failsafeChannelServoBadge": {
+        "message": "Servo {{servo}} {{min}}–{{max}}",
+        "description": "Badge on a failsafe channel that a servo forwards, with the servo's output range in µs"
+    },
     "failsafeChannelFallbackSettingsValueAuto": {
         "message": "Auto",
         "description": "Text for Auto option"
@@ -5206,9 +5216,6 @@
     },
     "failsafeSwitchOptionKill": {
         "message": "SLUK"
-    },
-    "powerButtonSave": {
-        "message": "Gem"
     },
     "powerFirmwareUpgradeRequired": {
         "message": "Firmware opgradering <span class=\"message-negative\">kræves</span>. Batteri/Amperage/Spænding konfigurationer ved hjælp af API &lt; 1.33.0 (Betaflight release &lt;= 3.17) understøttes ikke."
@@ -5481,7 +5488,7 @@
         "message": "Strøm og batteri status"
     },
     "powerBatteryConnected": {
-        "message": "Forbundet"
+        "message": "Tilsluttet"
     },
     "powerBatteryConnectedValueYes": {
         "message": "Ja (Celler: $1)"
@@ -5627,13 +5634,13 @@
         "message": "OSD seriel port"
     },
     "osdSerialPortHelp": {
-        "message": "UART som seriel OSD er forbundet til. Indstilles selv af OSD fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som seriel OSD er tilsluttet. Indstilles selv af OSD fra API 1.49; fanen Porte viser kun for info."
     },
     "osdCustomTextSerialPort": {
         "message": "Seriel port til brugerdefineret tekst"
     },
     "osdCustomTextSerialPortHelp": {
-        "message": "UART som den brugerdefinerede port til OSD tekst er forbundet til."
+        "message": "UART som den brugerdefinerede port til OSD tekst er tilsluttet."
     },
     "osdCustomTextSerialBaud": {
         "message": "Brugerdefineret tekst - Baud hastighed"
@@ -5728,14 +5735,9 @@
         "message": "Den valgte skrifttype er konfigureret til lille skrifttype for framebuffer OSDs, men denne OSD bruger standard størrelse skrifttyper. Den vil ikke vises korrekt. Hent alligevel?",
         "description": "Confirmation shown before uploading a small font to an OSD that uses standard size fonts"
     },
-    "osdSetupSaveReboot": {
-        "message": "Gem og genstart"
-    },
-    "osdSetupSave": {
-        "message": "Gem"
-    },
-    "osdSetupRefresh": {
-        "message": "Opdater"
+    "osdSetupSaveOptions": {
+        "message": "Indstillinger for OSD- gem",
+        "description": "Accessible label for the toolbar dropdown button"
     },
     "osdTextElementMainBattVoltage": {
         "message": "Batteri spænding i realtid",
@@ -6244,7 +6246,7 @@
         "description": "One of the elements of the OSD"
     },
     "osdDescElementEscTemperature": {
-        "message": "Temperatur rapporteret af ESC telemetri. Kæver understøttelse af ESC firmware. Forbundet serielt (een ledning) eller DShot telemetri med EDT (to ledninger)."
+        "message": "Temperatur rapporteret af ESC telemetri. Kæver understøttelse af ESC firmware. Tilsluttet serielt (een ledning) eller DShot telemetri med EDT (to ledninger)."
     },
     "osdTextElementEscRpm": {
         "message": "ESC RPM",
@@ -6960,24 +6962,16 @@
         "message": "Lufthastighed"
     },
     "vtxHelp": {
-        "message": "Her kan du konfigurere værdierne for din videosender (VTX). Du kan se og ændre transmissionsværdierne, herunder VTX-tabellerne, hvis FC og VTX sender understøtter det.<br>For at opsætte din VTX skal du bruge følgende trin:<br>1. Gå til <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://betaflight.com/docs/wiki/archive/VTX-Tables\">VTX-tabeller</a><br>2. Find den passende VTX-konfigurationsfil til dit land og din VTX-model og hent den<br>3. Klik på '$t(vtxButtonLoadFile.message)' nedenfor, vælg VTX konfigurationsfilen, indlæs<br>4. Kontroller, at indstillingerne er korrekte<br>5. Klik på '$t(vtxButtonSave.message)' for at gemme VTX-indstillingerne på FC.<br>6. Klik eventuelt på '$t(vtxButtonSaveLua.message)' for at gemme en lua konfigurationsfil, som du kan bruge med betaflight lua scripts (Se mere <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/betaflight/betaflight-tx-lua-scripts/\">her</a>.)",
+        "message": "Her kan du konfigurere værdierne for din videosender (VTX). Du kan se og ændre transmissionsværdierne, herunder VTX-tabellerne, hvis FC og VTX sender understøtter det.<br>For at opsætte din VTX skal du bruge følgende trin:<br>1. Gå til <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://betaflight.com/docs/wiki/guides/current/VTX#vtx-tables\">VTX-tabeller</a><br>2. Find den passende VTX-konfigurationsfil til dit land og din VTX-model og hent den<br>3. Klik på '$t(loadFromFile.message)' nedenfor, vælg VTX konfigurationsfilen, indlæs<br>4. Kontroller, at indstillingerne er korrekte<br>5. Klik på '$t(save.message)' for at gemme VTX-indstillingerne på FC.<br>6. Klik eventuelt på '$t(vtxButtonSaveLua.message)' for at gemme en lua konfigurationsfil, som du kan bruge med betaflight lua scripts (Se mere <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://github.com/betaflight/betaflight-tx-lua-scripts/\">her</a>.)",
         "description": "Introduction message in the VTX tab"
     },
     "vtxMessageNotSupported": {
-        "message": "<span class=\"message-negative\">BEMÆRK:</span> VTX svarer ikke endnu. Vælg den rigtige VTX protokol og den UART som VTX er forbundet til, og tryk derefter gem; de resterende indstillinger vises, når enheden svarer.",
+        "message": "<span class=\"message-negative\">BEMÆRK:</span> VTX svarer ikke endnu. Vælg den rigtige VTX protokol og den UART som VTX er tilsluttet, og tryk derefter gem; de resterende indstillinger vises, når enheden svarer.",
         "description": "Message to show when the VTX is not supported in the VTX tab"
     },
     "vtxMessageTableNotConfigured": {
         "message": "<span class=\"message-negative\">Bemærk:</span> Du skal konfigurere og gemme den første VTX tabel i bunden, før du kan gøre brug af $t(vtxSelectedMode.message) felter.",
         "description": "Message to show when the VTX is not supported in the VTX tab"
-    },
-    "vtxMessageFactoryBandsNotSupported": {
-        "message": "<span class=\"message-negative\">Opmærksomhed:</span> Den valgte VTX-type understøtter ikke indstillingen 'fabrik' for bands, men nogle af dine bands har denne indstilling. Klik på '$t(vtxButtonSave.message)' for at løse dette.",
-        "description": "Message to show when the configured VTX type does not support factory bands, but one or more of the configured bands are of this type"
-    },
-    "vtxMessageVerifyTable": {
-        "message": "<span class=\"message-negative\">Bemærk:</span> Værdierne i VTX tabellen er blevet indlæst, men endnu ikke gemt i FC. Du skal bekræfte og ændre værdierne for at sikre, at de er lovlige i dit land, og tryk derefter på $t(vtxButtonSave.message) knappen for at gemme dem i FC.",
-        "description": "Message to show when the VTX Table has been loaded from a external source"
     },
     "vtxFrequencyChannel": {
         "message": "Indtast frekvens direkte",
@@ -7114,13 +7108,13 @@
         "message": "Protokol"
     },
     "vtxProtocolHelp": {
-        "message": "Protokol for VTX. SmartAudio og Tramp er forbundet til UART angivet nedenfor; MSP deler med MSp, som også DJI, HDZero og Walksnail."
+        "message": "Protokol for VTX. SmartAudio og Tramp er tilsluttet UART angivet nedenfor; MSP deler med MSp, som også DJI, HDZero og Walksnail."
     },
     "vtxSerialPort": {
         "message": "Seriel port"
     },
     "vtxSerialPortHelp": {
-        "message": "UART som VTX kontrol protokol er forbundet til. Indstilles selv af VTX fra API 1.49; fanen Porte viser kun for info."
+        "message": "UART som VTX kontrol protokol er tilsluttet. Indstilles selv af VTX fra API 1.49; fanen Porte viser kun for info."
     },
     "vtxSerialPortMspHelp": {
         "message": "En MSP VTX anvender samme MSP link goggles anvender, så den følger seriel port for OSD på fanen OSD. Den vises kun som info."
@@ -7225,25 +7219,17 @@
         "message": "<span class=\"message-negative\">Fejl</span> under indlæsning af VTX konfiguration fra udklipsholder. Måske er indholdet ikke korrekt",
         "description": "Message in the GUI log when the VTX Config file is pasted from clipboard"
     },
-    "vtxButtonSaveFile": {
-        "message": "Gem i fil",
-        "description": "Save to file button in the VTX tab"
+    "vtxButtonSaveFileOptions": {
+        "message": "Eksport af indstillinger i VTX tabel",
+        "description": "Accessible label for the toolbar dropdown button"
     },
     "vtxButtonSaveLua": {
         "message": "Gem i Lua format",
         "description": "Save Lua script button in the VTX tab"
     },
-    "vtxButtonLoadFile": {
-        "message": "Indlæs fra fil",
-        "description": "Load to file button in the VTX tab"
-    },
-    "vtxButtonLoadClipboard": {
-        "message": "Sæt ind fra udklipsholder",
-        "description": "Paste from clipboard button in the VTX tab"
-    },
-    "vtxButtonSave": {
-        "message": "Gem",
-        "description": "Save button in the VTX tab"
+    "vtxButtonLoadOptions": {
+        "message": "Import af indstillinger i VTX tabel",
+        "description": "Accessible label for the toolbar dropdown button"
     },
     "buttonSaving": {
         "message": "Gemmer",
@@ -7848,13 +7834,9 @@
         "message": "Fejl ved hent af predefineret opsætning fra internettet",
         "description": "Error report when failed to load presets index or a specific preset"
     },
-    "presetsButtonSave": {
-        "message": "Gem og genstart",
-        "description": "A button that saves all applied presets - analogous to 'save' command in CLI"
-    },
-    "presetsButtonCancel": {
-        "message": "Fortryd",
-        "description": "A button that restarts FC without saving applied presets - analogous to 'exit' command in CLI"
+    "presetsButtonClearSelection": {
+        "message": "Slet valgte",
+        "description": "Clear the picked presets without applying them to the flight controller"
     },
     "presetsApplyingPresets": {
         "message": "Anvender opsætning...",
@@ -7879,10 +7861,6 @@
     "presetsWarningDialogYesButton": {
         "message": "Acceptér",
         "description": "Agree button in the presets warning dialog"
-    },
-    "presetsWarningDialogNoButton": {
-        "message": "Fortryd",
-        "description": "Cancel button in the presets warning dialog"
     },
     "presetsFavoriteAddAriaLabel": {
         "message": "Tilføj farvorit forudindstilling",
@@ -8794,6 +8772,37 @@
     "preflightCheckDensityAlt": {
         "message": "Densitetshøjde"
     },
+    "preflightAirspacePending": {
+        "message": "Luftrum er endnu ikke kontrolleret"
+    },
+    "preflightAirspaceIncomplete": {
+        "message": "Nogle nærliggende luftrum kunne ikke kontrolleres"
+    },
+    "preflightCheckObstacles": {
+        "message": "Hindringer"
+    },
+    "preflightObstacles": {
+        "message": "Nærliggende hindringer"
+    },
+    "preflightObstaclesHelp": {
+        "message": "Højspændingskabler, master og tårne, vindmøller og andre forhindringer er kortlagt i OpenStreetMap nær din placering. Kortet kan være ufuldstændigt, så tjek altid området selv."
+    },
+    "preflightObstaclesEmpty": {
+        "message": "Ingen hindringer kortlagt i {{distance}}",
+        "description": "{{distance}} is the search radius, e.g. 500 m"
+    },
+    "preflightObstaclesRetry": {
+        "message": "Forsøg igen"
+    },
+    "preflightObstaclesSource": {
+        "message": "Data:"
+    },
+    "preflightCheckTerrain": {
+        "message": "Terræn"
+    },
+    "preflightTerrainLoading": {
+        "message": "Indlæser terræn..."
+    },
     "preflightFeelsLike": {
         "message": "Føles som"
     },
@@ -8867,7 +8876,22 @@
         "message": "Flyve vindue"
     },
     "preflightTimelineDescription": {
-        "message": "Tidslinje, der viser nat, blå time, gylden time og dagslys, med markør for solopgang og solnedgang"
+        "message": "Tidslinje, der viser nat, blå time, gyldne time og dagslys, med markør for solopgang og solnedgang"
+    },
+    "preflightTimelineHelp": {
+        "message": "Hold musen over, tryk på eller vælg en periode for at se tidspunkterne. Brug signaturforklaringen til at fremhæve alle perioder af samme type."
+    },
+    "preflightTimelineHint": {
+        "message": "Hold musen over, tryk på eller vælg en periode på præcist tidspunkt."
+    },
+    "preflightTimelineNight": {
+        "message": "Nat og skumringstid"
+    },
+    "preflightBlueHour": {
+        "message": "Blå time"
+    },
+    "preflightGoldenHour": {
+        "message": "Gyldne time"
     },
     "preflightMorning": {
         "message": "Morgen"
@@ -8925,6 +8949,21 @@
     },
     "preflightRainProb": {
         "message": "Nedbør %"
+    },
+    "displayUnits": {
+        "message": "Vis enheder"
+    },
+    "displayUnitsMetric": {
+        "message": "Metrisk"
+    },
+    "displayUnitsBritish": {
+        "message": "Britisk"
+    },
+    "displayUnitsImperial": {
+        "message": "Imperiel"
+    },
+    "preflightWindUnitDynamic": {
+        "message": "Vindhastighed i {{unit}}. Højde over jordoverflade (AGL)."
     },
     "preflightWindUnit": {
         "message": "Vindhastighed i m/s. Højde over jordoverfladen (AGL)."
@@ -8998,9 +9037,6 @@
     "preflightNoData": {
         "message": "Indstil en lokation hvor miljødata hentes"
     },
-    "preflightAttribution": {
-        "message": "Vejrdata: Se Meteo.com (CC BY 4.0) eller Soldata: NOAA Space Weather Prediction Center"
-    },
     "preflightSavedLocationsPlaceholder": {
         "message": "Gemte lokationer ..."
     },
@@ -9030,9 +9066,6 @@
     },
     "preflightGeolocationFailed": {
         "message": "Kan ikke bestemme placering. Angiv koordinater manuelt."
-    },
-    "preflightIpConsentMessage": {
-        "message": "Browser kan ikke bestemme lokation. Din omtrentlige lokation kan findes ved hjælp af din IP-adresse via tredjepartstjeneste ipapi.co."
     },
     "preflightIpConsentAllow": {
         "message": "Tillad"
@@ -9223,6 +9256,9 @@
     "pidTuningWingTpaAdvancedSpeedSettings": {
         "message": "Avanceret hastigheds konfiguration"
     },
+    "pidTuningWingTpaPitotSpeedSettings": {
+        "message": "Grundlæggende hastigheds konfiguration"
+    },
     "pidTuningWingTpaBasicSpeedDelay": {
         "message": "Forsinkelse"
     },
@@ -9300,5 +9336,245 @@
     },
     "speedCurvesReferenceSpeedHelp": {
         "message": "Referencehastighed, m/s - kurverne har 1,0 værdi i dette punkt"
+    },
+    "tabMavlink": {
+        "message": "MAVLink"
+    },
+    "mavlinkTarget": {
+        "message": "Port eller adresse"
+    },
+    "mavlinkTargetHelp": {
+        "message": "En seriel port, tcp://host:port (kun desktop og Android-app), eller ws://host:port."
+    },
+    "mavlinkTargetPlaceholder": {
+        "message": "tcp://127.0.0.1:5762"
+    },
+    "mavlinkAddPort": {
+        "message": "Tilføj en seriel port"
+    },
+    "mavlinkBaudRate": {
+        "message": "Baud hastighed"
+    },
+    "mavlinkConnect": {
+        "message": "Tilslut forbindelse"
+    },
+    "mavlinkConnecting": {
+        "message": "Tilslutter..."
+    },
+    "mavlinkDisconnect": {
+        "message": "Afbryd"
+    },
+    "mavlinkConnectFailed": {
+        "message": "Kunne ikke tilslutte {{target}}."
+    },
+    "mavlinkDisconnectArmedTitle": {
+        "message": "Afbryd forbindelse mens aktiveret?"
+    },
+    "mavlinkStatusTitle": {
+        "message": "Fartøj"
+    },
+    "mavlinkNotConnected": {
+        "message": "Ikke tilsluttet."
+    },
+    "mavlinkNoVehicle": {
+        "message": "Tilsluttet. Venter på livstegn fra FC ..."
+    },
+    "mavlinkVehicleLost": {
+        "message": "Ingen livstegn i mere end 3 sekunder."
+    },
+    "mavlinkAutopilot": {
+        "message": "Autopilot"
+    },
+    "mavlinkAutopilotBetaflight": {
+        "message": "Betaflight"
+    },
+    "mavlinkAutopilotOther": {
+        "message": "Andet ({{id}})"
+    },
+    "mavlinkFirmwareVersion": {
+        "message": "Firmware version"
+    },
+    "mavlinkSystemId": {
+        "message": "System / komponent ID"
+    },
+    "mavlinkSystemStatus": {
+        "message": "Tilstand"
+    },
+    "mavlinkParamsProtocol": {
+        "message": "Parameter protocol"
+    },
+    "mavlinkYes": {
+        "message": "Ja"
+    },
+    "mavlinkNo": {
+        "message": "Nej"
+    },
+    "mavlinkNoData": {
+        "message": "—"
+    },
+    "mavlinkTelemetryTitle": {
+        "message": "Telemetri"
+    },
+    "mavlinkAttitude": {
+        "message": "Krængror / højderor / sideror"
+    },
+    "mavlinkBattery": {
+        "message": "Batteri"
+    },
+    "mavlinkBatteryValues": {
+        "message": "{{voltage}} V, {{current}} A, {{remaining}}%"
+    },
+    "mavlinkGps": {
+        "message": "GPS / Lokation"
+    },
+    "mavlinkGpsFix": {
+        "message": "{{fix}}, {{sats}} satellitter"
+    },
+    "mavlinkHud": {
+        "message": "Højde / hastighed / position / gas"
+    },
+    "mavlinkHudValues": {
+        "message": "{{alt}} m, {{speed}} m/s, {{heading}}°, {{throttle}}%"
+    },
+    "mavlinkRateHz": {
+        "message": "{{rate}} Hz"
+    },
+    "mavlinkRatesRate": {
+        "message": "Hastighed"
+    },
+    "mavlinkParamsHelp": {
+        "message": "Flycontrollerens indstillinger for MAVLink og jord station. En ændring gælder straks, og går tabt ved genstart, medmindre du tykker gem."
+    },
+    "mavlinkParamsViaMavlink": {
+        "message": "via MAVLink"
+    },
+    "mavlinkParamsViaCli": {
+        "message": "via MSP"
+    },
+    "mavlinkParamsBackendChanged": {
+        "message": "Tilslutning blev ændret efter indstillingerne blev indlæst. Genindlæs dem."
+    },
+    "mavlinkParamsNone": {
+        "message": "Denne firmware har ingen af disse indstillinger."
+    },
+    "mavlinkParamsLoad": {
+        "message": "Læs"
+    },
+    "mavlinkParamsReload": {
+        "message": "Genindlæs"
+    },
+    "mavlinkParamsUnsaved": {
+        "message": "Ændringer som ikke er gemt"
+    },
+    "mavlinkParamGroupGcs": {
+        "message": "Jordstation"
+    },
+    "mavlinkParamGroupAutopilot": {
+        "message": "Autopilot"
+    },
+    "mavlinkParamGroupWaypoint": {
+        "message": "Vejpunkter"
+    },
+    "mavlinkParamGroupOther": {
+        "message": "Andet"
+    },
+    "mavlinkParam_GCS_SYSID": {
+        "message": "Jord station system ID (0: den første som er opdaget)"
+    },
+    "mavlinkParam_AP_HOVER_THR": {
+        "message": "Hold gas"
+    },
+    "mavlinkParam_AP_LAND_ALT": {
+        "message": "Højde ved landing (m)"
+    },
+    "mavlinkParam_AP_YAW_MODE": {
+        "message": "Sideror tilstand"
+    },
+    "mavlinkParam_SR_EXT_STAT": {
+        "message": "Udvidet status"
+    },
+    "mavlinkParam_SR_RC_CHAN": {
+        "message": "RC kanaler"
+    },
+    "mavlinkParam_SR_POS": {
+        "message": "Position"
+    },
+    "mavlinkParam_SR_EXTRA1": {
+        "message": "Højde"
+    },
+    "mavlinkParam_SR_EXTRA3": {
+        "message": "Batteri og system"
+    },
+    "mavlinkFlightMode": {
+        "message": "Flyve tilstand"
+    },
+    "mavlinkModeUnknown": {
+        "message": "Ukendt"
+    },
+    "mavlinkReturnToLaunch": {
+        "message": "Vend tilbage til start"
+    },
+    "mavlinkResultAccepted": {
+        "message": "Færdig."
+    },
+    "mavlinkGuidedPickTarget": {
+        "message": "Klik på kortet, eller indtast en breddegrad og længdegrad, for at vælge en destination."
+    },
+    "mavlinkGuidedLatitude": {
+        "message": "Destination breddegrad (°)"
+    },
+    "mavlinkGuidedLongitude": {
+        "message": "Destination længdegrad (°)"
+    },
+    "mavlinkGuidedTarget": {
+        "message": "Destination: {{lat}}, {{lon}}"
+    },
+    "mavlinkGuidedSpeed": {
+        "message": "Hastighed (m/s)"
+    },
+    "mavlinkGuidedCurrentAltitude": {
+        "message": "aktuel højde"
+    },
+    "mavlinkGuidedTakeoff": {
+        "message": "Start"
+    },
+    "mavlinkGuidedLand": {
+        "message": "Land"
+    },
+    "mavlinkGuidedGoTo": {
+        "message": "Gå til destination"
+    },
+    "mavlinkGuidedPause": {
+        "message": "Pause"
+    },
+    "mavlinkGuidedResume": {
+        "message": "Fortsæt mission"
+    },
+    "mavlinkGuidedStartMission": {
+        "message": "Stat Mission"
+    },
+    "mavlinkGuidedSetSpeed": {
+        "message": "Indstil hastighed"
+    },
+    "mavlinkGuidedResetSpeed": {
+        "message": "Standard hastighed"
+    },
+    "mavlinkGuidedGoToConfirm": {
+        "message": "Flyv til destination på {{altitude}} m over hjem og hold der?"
+    },
+    "mavlinkGuidedOrbitConfirm": {
+        "message": "Flyv til destination og cirkel der på {{altitude}} m over hjem?"
+    },
+    "mavlinkMissionHelp": {
+        "message": "Mission gemt i FC viar MAVLink missionsprotokol. Det er den samme mission fanen Flyveplan læser og skriver via MSP. Planlæg det i fanen Flyveplan; upload det her for at sende det til MAVLink."
+    },
+    "mavlinkMissionEmpty": {
+        "message": "FC har ingen mission."
+    },
+    "mavlinkMissionValue": {
+        "message": "Værdi"
+    },
+    "mavlinkMissionSpeed": {
+        "message": "Hastighed"
     }
 }
